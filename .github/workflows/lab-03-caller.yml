@@ -39,7 +39,7 @@ jobs:
 
   publish:
     if: github.event_name == 'push'
-    needs: qa
+    needs: [push-publish, qa]
     runs-on: ubuntu-latest
     steps:
       - name: Record the digest that passed QA
