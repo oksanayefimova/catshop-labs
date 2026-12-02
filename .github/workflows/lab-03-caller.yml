@@ -1,0 +1,30 @@
+name: Lab 3 Core Workflow
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+  packages: write
+
+jobs: 
+  pr-check:
+    if: github.event_name == 'pull_request'
+    uses: ./.github/workflows/_build-and-test.yml
+    with:
+      python-version: "3.12"
+
+  push-publish:
+    if: github.event_name == 'push'
+    uses: ./.github/workflows/_build-and-test.yml
+    with:
+      python-version: "3.12"
+
+
+  read-output:
+    if: github.event_name == 'push'
+    needs: push-publish
+    runs-on: ubuntu-latest
+    steps:
+      - name: Print returned image digest
+        run: echo "Returned digest: ${{ needs.build-and-test.outputs.image-digest }}"
+
