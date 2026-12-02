@@ -26,5 +26,5 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Print returned image digest
-        run: echo "Returned digest: ${{ needs.build-and-test.outputs.image-digest }}"
+        run: echo "Returned digest: ${{ needs.push-publish.outputs.image-digest }}"
 
