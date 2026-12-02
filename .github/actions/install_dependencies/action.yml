@@ -12,14 +12,6 @@ runs:
       with:
         python-version: ${{ inputs.python-version }}
 
-    - name: Cache pip dependencies
-      uses: actions/cache@v4
-      with:
-        path: ~/.cache/pip
-        key: ${{ runner.os }}-pip-${{ hashFiles('lab-03/requirements*.txt') }}
-        restore-keys: |
-          ${{ runner.os }}-pip-
-
     - name: Install dependencies
       shell: bash
       run: pip install -r lab-03/requirements.txt -r lab-03/requirements-dev.txt

@@ -28,3 +28,11 @@ jobs:
     steps:
       - name: Print returned image digest
         run: 'echo "Returned digest: ${{ needs.push-publish.outputs.image-digest }}"'
+
+  qa:
+    if: github.event_name == 'push'
+    needs: push-publish
+    uses: ./.github/workflows/_qa.yml
+    with:
+      image-digest: ${{ needs.push-publish.outputs.image-digest }}
+      python-version: "3.12"
