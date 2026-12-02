@@ -1,0 +1,1 @@
+ghcr.io/oksanayefimova/catshop-lab03@sha256:485c3020f966f004f1d0fb1a684699698c5b5575b0de9958d4cf4129c06bc48a

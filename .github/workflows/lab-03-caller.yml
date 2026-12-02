@@ -1,0 +1,54 @@
+name: Lab 3 Core Workflow
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+  packages: write
+
+jobs: 
+  pr-check:
+    if: github.event_name == 'pull_request'
+    uses: ./.github/workflows/_build-and-test.yml
+    with:
+      python-version: "3.12"
+      push: false
+
+  push-publish:
+    if: github.event_name == 'push'
+    uses: ./.github/workflows/_build-and-test.yml
+    with:
+      python-version: "3.12"
+      push: true
+
+  read-output:
+    if: github.event_name == 'push'
+    needs: push-publish
+    runs-on: ubuntu-latest
+    steps:
+      - name: Print returned image digest
+        run: 'echo "Returned digest: ${{ needs.push-publish.outputs.image-digest }}"'
+
+  qa:
+    if: github.event_name == 'push'
+    needs: push-publish
+    uses: ./.github/workflows/_qa.yml
+    with:
+      image-digest: ${{ needs.push-publish.outputs.image-digest }}
+      python-version: "3.12"
+
+  publish:
+    if: github.event_name == 'push'
+    needs: [push-publish, qa]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Record the digest that passed QA
+        run: echo "${{ needs.push-publish.outputs.image-digest }}" > published.txt
+
+      - name: Show it
+        run: cat published.txt
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: published
+          path: published.txt
