@@ -3,6 +3,9 @@ name: Lab 3 QA
 on:
   workflow_call:
     inputs:
+      python-version:
+        type: string
+        required: true
       image-digest:
         type: string
         required: true
