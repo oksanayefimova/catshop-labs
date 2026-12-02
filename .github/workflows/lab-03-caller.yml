@@ -19,7 +19,6 @@ jobs:
     with:
       python-version: "3.12"
 
-
   read-output:
     if: github.event_name == 'push'
     needs: push-publish
@@ -27,4 +26,3 @@ jobs:
     steps:
       - name: Print returned image digest
         run: echo "Returned digest: ${{ needs.push-publish.outputs.image-digest }}"
-
