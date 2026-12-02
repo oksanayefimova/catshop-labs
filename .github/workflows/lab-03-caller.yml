@@ -36,3 +36,19 @@ jobs:
     with:
       image-digest: ${{ needs.push-publish.outputs.image-digest }}
       python-version: "3.12"
+
+  publish:
+    if: github.event_name == 'push'
+    needs: qa
+    runs-on: ubuntu-latest
+    steps:
+      - name: Record the digest that passed QA
+        run: echo "${{ needs.push-publish.outputs.image-digest }}" > published.txt
+
+      - name: Show it
+        run: cat published.txt
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: published
+          path: published.txt
