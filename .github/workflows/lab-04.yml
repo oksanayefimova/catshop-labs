@@ -26,9 +26,9 @@ jobs:
   deploy:
     uses: kse-ci-cd-basics-course/catshop-grader/.github/workflows/lab-04-deploy.yml@v1
     with:
-      hcp_org: ${{ vars.TF_CLOUD_ORGANIZATION }}
-    secrets:
-      TF_API_TOKEN: ${{ secrets.TF_API_TOKEN }}
+      path: lab-04
+      state_name: lab-04
+      mode: ${{ inputs.mode || 'auto' }}
 
   config:
     name: "section · config"
@@ -40,3 +40,28 @@ jobs:
         with:
           section: config
           path: lab-04
+
+  state-keys:
+    name: "bonus · state is a secret"
+    needs: deploy
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: lab-04/terraform
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with: { terraform_wrapper: false }
+      - name: mint the state credential
+        run: |
+          tok=$(curl -sf -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+                "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=catshop-tfstate" | jq -r .value)
+          echo "::add-mask::$tok"
+          echo "TF_HTTP_USERNAME=oidc" >> "$GITHUB_ENV"
+          echo "TF_HTTP_PASSWORD=$tok" >> "$GITHUB_ENV"
+      - run: terraform init -no-color
+      - name: key names only, never values
+        run: |
+          terraform state pull > state.json
+          jq '[.resources[].instances[].attributes | keys] | flatten | unique' state.json
+          rm state.json

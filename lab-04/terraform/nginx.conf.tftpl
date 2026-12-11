@@ -1,0 +1,17 @@
+upstream web {
+%{ for name in names ~}
+  server ${name}:80;
+%{ endfor ~}
+}
+
+server {
+  listen 80;
+
+  location = /health { return 200 "ok\n"; }
+
+  location / {
+    proxy_pass http://web;
+    proxy_next_upstream   error timeout;
+    proxy_connect_timeout 1s;
+  }
+}
