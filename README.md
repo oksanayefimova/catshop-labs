@@ -130,7 +130,7 @@ its output shown.
 diff -ru -x README.md -x .env 2-compose-postgres-no-volume 3-compose-postgres-volume
 ```
 
-That diff is persistence, entire: one mount and one `volumes:` key.
+That diff is persistence, entire: one mount and one `volumes:` key. 
 
 ---
 
