@@ -26,9 +26,9 @@ jobs:
   deploy:
     uses: kse-ci-cd-basics-course/catshop-grader/.github/workflows/lab-04-deploy.yml@v1
     with:
-      hcp_org: ${{ vars.TF_CLOUD_ORGANIZATION }}
-    secrets:
-      TF_API_TOKEN: ${{ secrets.TF_API_TOKEN }}
+      path: lab-04
+      state_name: lab-04
+      mode: ${{ inputs.mode || 'auto' }}
 
   config:
     name: "section · config"
