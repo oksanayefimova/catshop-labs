@@ -5,5 +5,5 @@ variable "public_url" { type = string }
 
 variable "web_count" {
   type = number
-  default = 2
+  default = 3
 }
