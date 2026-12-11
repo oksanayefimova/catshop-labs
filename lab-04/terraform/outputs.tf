@@ -1,3 +1,1 @@
-output "url" {
-  value = "http://${var.bind_ip}:${var.port}/"
-}
+output "url" { value = var.public_url }
