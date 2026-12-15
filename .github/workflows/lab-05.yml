@@ -19,7 +19,7 @@ permissions:
   id-token: write
 
 concurrency:
-  group: lab-05-${{ github.ref }}
+  group: lab-05
   cancel-in-progress: false
 
 env:
@@ -84,6 +84,7 @@ jobs:
           address: ${{ steps.state.outputs.address }}
           lock_address: ${{ steps.state.outputs.lock_address }}
           apply: ${{ github.event_name != 'pull_request' }}
+          clear_space: ${{ inputs.clear_space || false }}
       - if: github.event_name != 'pull_request'
         run: for i in $(seq 1 30); do curl -sf "${{ steps.tf.outputs.url }}health" && exit 0; sleep 2; done; exit 1
 

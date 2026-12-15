@@ -22,9 +22,9 @@ runs:
       working-directory: ${{ inputs.dir }}
       run: |
         terraform init -no-color -reconfigure \
-          -backend-config="address=${{ steps.state.outputs.address }}" \
-          -backend-config="lock_address=${{ steps.state.outputs.lock_address }}" \
-          -backend-config="unlock_address=${{ steps.state.outputs.lock_address }}"
+          -backend-config="address=${{ inputs.address }}" \
+          -backend-config="lock_address=${{ inputs.lock_address }}" \
+          -backend-config="unlock_address=${{ inputs.lock_address }}"
         terraform plan -no-color -out tfplan
         if [ "${{ inputs.apply }}" = "true" ]; then terraform apply -no-color -auto-approve tfplan; fi
     - id: out
