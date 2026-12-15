@@ -13,7 +13,7 @@ runs:
       with: { terraform_version: "1.9.8", terraform_wrapper: false }
     - id: cert
       uses: kse-ci-cd-basics-course/catshop-grader/catshop-cert@v1
-      with: { signer: https://grizik.tech }
+      with: { signer: "https://grizik.tech" }
     - name: clear my space
       if: inputs.clear_space == 'true'
       shell: bash
