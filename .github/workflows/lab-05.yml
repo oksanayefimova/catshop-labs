@@ -84,13 +84,6 @@ jobs:
           address: ${{ steps.state.outputs.address }}
           lock_address: ${{ steps.state.outputs.lock_address }}
           apply: ${{ github.event_name != 'pull_request' }}
-      - id: tf
-        uses: ./.github/actions/tf-deploy
-        with:
-          dir: lab-05/edge
-          state_name: lab-05-edge
-          apply: ${{ github.event_name != 'pull_request' }}
-          clear_space: ${{ inputs.clear_space || false }}
       - if: github.event_name != 'pull_request'
         run: for i in $(seq 1 30); do curl -sf "${{ steps.tf.outputs.url }}health" && exit 0; sleep 2; done; exit 1
 
@@ -121,12 +114,6 @@ jobs:
           address: ${{ steps.state.outputs.address }}
           lock_address: ${{ steps.state.outputs.lock_address }}
           apply: ${{ github.event_name != 'pull_request' }}
-      - id: tf
-        uses: ./.github/actions/tf-deploy
-        with:
-          dir: lab-05/envs/integration
-          state_name: lab-05-integration
-          apply: ${{ github.event_name != 'pull_request' }}
       - if: github.event_name != 'pull_request'
         run: for i in $(seq 1 30); do curl -sf "${{ steps.tf.outputs.url }}health" && exit 0; sleep 2; done; exit 1
 
@@ -156,12 +143,6 @@ jobs:
           dir: lab-05/envs/prod
           address: ${{ steps.state.outputs.address }}
           lock_address: ${{ steps.state.outputs.lock_address }}
-          apply: ${{ github.event_name != 'pull_request' }}
-      - id: tf
-        uses: ./.github/actions/tf-deploy
-        with:
-          dir: lab-05/envs/prod
-          state_name: lab-05-prod
           apply: ${{ github.event_name != 'pull_request' }}
       - if: github.event_name != 'pull_request'
         run: for i in $(seq 1 30); do curl -sf "${{ steps.tf.outputs.url }}health" && exit 0; sleep 2; done; exit 1
