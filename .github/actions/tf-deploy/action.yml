@@ -1,9 +1,10 @@
 name: terraform deploy one root
 inputs:
-  dir:        { required: true }
-  state_name: { required: true }
-  apply:      { required: true }
-  clear_space: { required: false, default: "false" }
+  dir:          { required: true }
+  address:      { required: true }
+  lock_address: { required: true }
+  apply:        { required: true }
+  clear_space:  { required: false, default: "false" }
 outputs:
   url: { value: "${{ steps.out.outputs.url }}" }
 runs:
@@ -11,18 +12,12 @@ runs:
   steps:
     - uses: hashicorp/setup-terraform@v3
       with: { terraform_version: "1.9.8", terraform_wrapper: false }
-    - id: cert
-      uses: kse-ci-cd-basics-course/catshop-grader/catshop-cert@v1
-      with: { signer: "https://grizik.tech" }
     - name: clear my space
       if: inputs.clear_space == 'true'
       shell: bash
       run: |
         ids=$(docker ps -aq)
         if [ -n "$ids" ]; then docker rm -f $ids; else echo "nothing to remove"; fi
-    - id: state
-      uses: kse-ci-cd-basics-course/catshop-grader/catshop-state@v1
-      with: { login: "${{ steps.cert.outputs.login }}", state_name: "${{ inputs.state_name }}" }
     - shell: bash
       working-directory: ${{ inputs.dir }}
       run: |

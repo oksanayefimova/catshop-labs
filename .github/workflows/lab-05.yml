@@ -21,7 +21,7 @@ permissions:
 concurrency:
   group: lab-05-${{ github.ref }}
   cancel-in-progress: false
-  
+
 env:
   IMAGE: ghcr.io/${{ github.repository_owner }}/catshop-lab05
 
@@ -69,6 +69,21 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+      - id: cert
+        uses: kse-ci-cd-basics-course/catshop-grader/catshop-cert@v1
+        with: { signer: "https://grizik.tech" }
+      - id: state
+        uses: kse-ci-cd-basics-course/catshop-grader/catshop-state@v1
+        with:
+          login: ${{ steps.cert.outputs.login }}
+          state_name: lab-05-edge
+      - id: tf
+        uses: ./.github/actions/tf-deploy
+        with:
+          dir: lab-05/edge
+          address: ${{ steps.state.outputs.address }}
+          lock_address: ${{ steps.state.outputs.lock_address }}
+          apply: ${{ github.event_name != 'pull_request' }}
       - id: tf
         uses: ./.github/actions/tf-deploy
         with:
@@ -91,6 +106,21 @@ jobs:
       TF_VAR_cat_greeting: ${{ vars.CAT_GREETING }}
     steps:
       - uses: actions/checkout@v4
+      - id: cert
+        uses: kse-ci-cd-basics-course/catshop-grader/catshop-cert@v1
+        with: { signer: "https://grizik.tech" }
+      - id: state
+        uses: kse-ci-cd-basics-course/catshop-grader/catshop-state@v1
+        with:
+          login: ${{ steps.cert.outputs.login }}
+          state_name: lab-05-integration
+      - id: tf
+        uses: ./.github/actions/tf-deploy
+        with:
+          dir: lab-05/envs/integration
+          address: ${{ steps.state.outputs.address }}
+          lock_address: ${{ steps.state.outputs.lock_address }}
+          apply: ${{ github.event_name != 'pull_request' }}
       - id: tf
         uses: ./.github/actions/tf-deploy
         with:
@@ -112,6 +142,21 @@ jobs:
       TF_VAR_cat_greeting: ${{ vars.CAT_GREETING }}
     steps:
       - uses: actions/checkout@v4
+      - id: cert
+        uses: kse-ci-cd-basics-course/catshop-grader/catshop-cert@v1
+        with: { signer: "https://grizik.tech" }
+      - id: state
+        uses: kse-ci-cd-basics-course/catshop-grader/catshop-state@v1
+        with:
+          login: ${{ steps.cert.outputs.login }}
+          state_name: lab-05-prod
+      - id: tf
+        uses: ./.github/actions/tf-deploy
+        with:
+          dir: lab-05/envs/prod
+          address: ${{ steps.state.outputs.address }}
+          lock_address: ${{ steps.state.outputs.lock_address }}
+          apply: ${{ github.event_name != 'pull_request' }}
       - id: tf
         uses: ./.github/actions/tf-deploy
         with:
