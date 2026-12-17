@@ -36,7 +36,7 @@ resource "docker_container" "db" {
 
 resource "docker_container" "web" {
   count = var.web_count
-  name = "${var.env}-web-${count.index}"
+  name = "${var.env}-app-${count.index}"
   hostname = "web-${count.index}"
   image = docker_image.app.image_id
   env = [

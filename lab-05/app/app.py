@@ -24,10 +24,28 @@ import os
 import socket
 import time
 from pathlib import Path
+import logging
+import uuid
 
-from flask import Flask, jsonify, request
+from prometheus_client import CONTENT_TYPE_LATEST, Counter, Histogram, generate_latest
+from werkzeug.exceptions import HTTPException
+
+from flask import Flask, jsonify, request, cli, g
 
 app = Flask(__name__)
+
+def log(level, message, **fields):
+    line = {"ts": time.strftime("%Y-%m-%dT%H:%M:%S%z"), "level": level,
+            "message": message, "env": APP_ENV}
+    try:
+        line["request_id"] = g.request_id
+    except (AttributeError, RuntimeError):
+        pass
+    line.update(fields)
+    print(json.dumps(line), flush=True)
+
+logging.getLogger("werkzeug").disabled = True
+cli.show_server_banner = lambda *args, **kwargs: None
 
 # ── what the environment decides ─────────────────────────────────────────────
 # The name of the environment. Deliberately NOT part of the configuration hash
@@ -58,6 +76,13 @@ IMAGE_DIGEST = os.environ.get("IMAGE_DIGEST", "unknown")
 
 DB_RETRIES = int(os.environ.get("DB_RETRIES", "30"))
 COUNTER_FILE = Path(os.environ.get("COUNTER_FILE", "/tmp/visits.txt"))
+
+REQUESTS = Counter("app_requests", "Requests served", ["route", "method", "status"])
+ERRORS = Counter("app_errors", "Requests that ended in a 5xx", ["route"])
+LATENCY = Histogram(
+    "app_request_seconds", "Time to serve one request", ["route"],
+    buckets=(0.001, 0.0025, 0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1.0),
+)
 
 CATALOGUE = [
     {"sku": "cat-001", "name": "Marsik", "price": 42.0},
@@ -118,12 +143,12 @@ def init_db():
                     "CREATE TABLE IF NOT EXISTS visits ("
                     "  id serial PRIMARY KEY, at timestamptz DEFAULT now())"
                 )
-            print(f"db ready after {attempt} attempt(s)", flush=True)
+            log("info", f"db ready after {attempt} attempt(s)")
             return True
         except Exception as exc:  # noqa: BLE001 — any driver error means "not yet"
-            print(f"db not ready ({attempt}/{DB_RETRIES}): {exc}", flush=True)
+            log("warning", f"db not ready ({attempt}/{DB_RETRIES}): {exc}")
             time.sleep(1)
-    print("giving up on the database — /visits will answer 503", flush=True)
+    log("error", "giving up on the database, /visits will answer 503")
     return False
 
 
@@ -140,6 +165,32 @@ def bump_file():
     COUNTER_FILE.write_text(str(n))
     return n
 
+@app.before_request
+def start_request():
+    g.request_id = request.headers.get("X-Request-ID") or uuid.uuid4().hex
+    g.start = time.perf_counter()
+    log("info", "request received", method=request.method, path=request.path)
+
+@app.after_request
+def finish_request(response):
+    route = request.url_rule.rule if request.url_rule else "unmatched"
+    elapsed = time.perf_counter() - g.start
+    if route != "/metrics":
+        REQUESTS.labels(route, request.method, str(response.status_code)).inc()
+        LATENCY.labels(route).observe(elapsed)
+        if response.status_code >= 500:
+            ERRORS.labels(route).inc()
+    response.headers["X-Request-ID"] = g.request_id
+    log("error" if response.status_code >= 500 else "info", "request finished",
+        route=route, status=response.status_code, ms=round(elapsed * 1000, 2))
+    return response
+
+@app.errorhandler(Exception)
+def unhandled(exc):
+    if isinstance(exc, HTTPException):
+        return exc
+    log("error", "unhandled exception", error=repr(exc))
+    return jsonify(error="internal error", request_id=g.request_id), 500
 
 # ── routes ───────────────────────────────────────────────────────────────────
 @app.get("/health")
@@ -216,16 +267,21 @@ def cats():
         cats=CATALOGUE[start : start + CATS_PER_PAGE],
     )
 
+@app.get("/metrics")
+def metrics():
+    return generate_latest(), 200, {"Content-Type": CONTENT_TYPE_LATEST}
+
+
+@app.get("/boom")
+def boom():
+    raise RuntimeError("a 500 on purpose")
 
 if __name__ == "__main__":
     if DATABASE_URL:
         init_db()
     port = int(os.environ.get("PORT", "8080"))
-    print(
-        f"catshop up on {port} env={APP_ENV} config={config_hash()} "
-        f"store={'postgres' if DATABASE_URL else COUNTER_FILE}",
-        flush=True,
-    )
+    log("info", f"catshop up on {port} env={APP_ENV} config={config_hash()} "
+        f"store={'postgres' if DATABASE_URL else COUNTER_FILE}")
     # Threaded, single process. One process is why a counter in memory is a
     # counter, which matters the moment lab 6 adds one.
     app.run(host="0.0.0.0", port=port, threaded=True)
