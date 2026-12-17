@@ -1,1 +1,1 @@
-output "url" { value = var.public_url }
+output "url" { value = trimsuffix(var.public_url, "/") }
