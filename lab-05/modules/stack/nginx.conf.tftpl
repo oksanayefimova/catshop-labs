@@ -7,6 +7,12 @@ upstream web {
 server {
   listen 8080;
 
+%{ for i, name in names ~}
+  location = /metrics/${i} {
+    proxy_pass http://${name}:8080/metrics;
+  }
+
+%{ endfor ~}
   location / {
     proxy_pass http://web;
     proxy_next_upstream error timeout;
