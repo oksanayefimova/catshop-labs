@@ -7,7 +7,7 @@ server {
 %{ for e in envs ~}
   # /metrics: only the scraper (direct, loopback). Anything that came through
   # Caddy carries X-Forwarded-For and is refused.
-  location ~ ^/${e}/metrics/ {
+  location ~ ^/${e}/metrics(/|$) {
     if ($http_x_forwarded_for != "") { return 403; }
     set $upstream http://${e}-proxy:8080;
     rewrite ^/${e}(/.*)$ $1 break;
