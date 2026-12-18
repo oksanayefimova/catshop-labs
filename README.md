@@ -1,3 +1,35 @@
+# catshop — Oksana Yefimova
+
+**Live:** https://grizik.tech/oksanayefimova/integration/ · https://grizik.tech/oksanayefimova/prod/
+
+## What runs, and how it gets there
+
+A push to `main` runs `.github/workflows/lab-05.yml`: build the image once (tagged with the commit
+SHA) → resolve its digest → Terraform applies three remote, locked states on the course server —
+`lab-05/edge` (the front door on my one port), `lab-05/envs/integration`, `lab-05/envs/prod` — all
+from the module `lab-05/modules/stack`. Both environments run the same digest; `prod` runs only from
+`main`, after a human approves it. Per-environment config comes from GitHub environment secrets and
+vars. A pull request runs the same pipeline as a plan only. The state token is minted per run (OIDC),
+so no credential is stored anywhere.
+
+Since lab 6 the app (`lab-05/app`) exposes `/metrics` and writes JSON logs; the course VictoriaMetrics
+scrapes each copy at `/<env>/metrics/<n>`, and the edge refuses `/metrics` to anything that came
+through Caddy. Queries: `lab-06/QUERIES.md`. A local copy of the platform: `lab-06/obs/`.
+
+## Where each lab's work is
+
+| Lab | Work | Where |
+|---|---|---|
+| 1 | Dockerfile, compose | PR #1 (branch `lab-01`) |
+| 2 | tests, publish to GHCR | PR #2 (branch `lab-02`) |
+| 3 | reusable workflows, composite action, QA by digest | `main` (`.github/workflows/lab-03-caller.yml`, `_build-and-test.yml`, `_qa.yml`) |
+| 4 | Terraform on the course server | PR #4 (branch `lab-04`) — not merged: its stack would take the port lab 5 uses |
+| 5 | two environments, one artifact | `main` (`lab-05/`, `lab-05.yml`) |
+| 6 | metrics, logs, scrape routes | `main` (`lab-05/app`, nginx templates, `lab-06/`) |
+
+---
+*Below: the course's own README, from the template.*
+
 # catshop-labs — your repository for the whole course
 
 One repository. One folder per lab. Every lab lands here, so by December this repo *is* your
