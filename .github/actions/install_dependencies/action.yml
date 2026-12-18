@@ -5,6 +5,9 @@ inputs:
     description: 'Python version'
     required: false
     default: '3.12'
+  working-directory:
+    description: lab folder with requirements files
+    default: lab-03
 runs:
   using: "composite"
   steps:
@@ -14,5 +17,4 @@ runs:
 
     - name: Install dependencies
       shell: bash
-      run: pip install -r lab-03/requirements.txt -r lab-03/requirements-dev.txt
-    
+      run: pip install -r ${{ inputs.working-directory }}/requirements.txt -r ${{ inputs.working-directory }}/requirements-dev.txt    

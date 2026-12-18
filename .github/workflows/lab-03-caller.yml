@@ -1,6 +1,15 @@
 name: Lab 3 Core Workflow
 
-on: [push, pull_request]
+on:
+  push:
+    paths: &p
+      - "lab-03/**"
+      - ".github/workflows/lab-03-caller.yml"
+      - ".github/workflows/_build-and-test.yml"
+      - ".github/workflows/_qa.yml"
+      - ".github/actions/install_dependencies/**"
+  pull_request:
+    paths: *p
 
 permissions:
   contents: read
